@@ -1,0 +1,36 @@
+# Session 1 Prompts - 2026-04-18
+# Ubuntu 24.04 GNOME Wayland 環境設定：語音輸入 + NotebookLM 簡報輪播 + GitHub repo 建立
+
+create an executible shell script file aa.sh with this comment claude --continue --permission-mode bypassPermissions and add it to path. do it
+slide-loop: command not found / the slide-loop can run on windows. find out why it fails here
+要（裝 Linux wrapper）
+how come you are with bypass permissions on and can not do it ? I want to do the task as much as possible without my involvement. do it by yourself.
+download claude desktop app for linux on this pc and install
+B. 改裝 Chrome PWA
+i want to change 2 setting in this ubuntu pc : 1. never enter sleep mode 2. no need to type password to log in
+show me the hardware info of this pc
+i want to use voice type or voice input in this pc, 1. check microphone 2. confirm Traditional Chinese. do it
+how do i switch to 語音輸入 here
+no response when pressing Super+D. check the keyboard of this pc and it is ubuntu
+tell me how to do now ? i have no idea
+it said it stop
+要（下載大模型）
+change to OpenAI Whisper API
+open the openai api key page so that I could paste the api for you and you do the rest. go
+sk-proj-... (API key paste)
+not working. just enter dictate in another console but here no chinese word shown
+it seeems Super+D not work on this pc. change another or else method
+按了 F10 （F10 測試鍵）
+press f9 and it work. but how come you do not receive the word and do action
+22
+stop this task for now.
+remove all model earlier downloaded for this task
+留著
+^[[A slide-loop 13 15 / the page does not change next page. next page not work. fix it
+still fail. you can use this url to test https://notebooklm.google.com/notebook/f468c4b0-9418-4600-baa0-269113fb03e2 think hard and go. you do poorly
+還是不動
+done
+the page still not 自動換頁. fix it
+有換頁了
+yes. also I want to have the related code push to github. create a new repo "i7-ubuntu" and push the code there.
+/end-session
