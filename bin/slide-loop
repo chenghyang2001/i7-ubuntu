@@ -1,0 +1,21 @@
+#!/bin/bash
+# NotebookLM 簡報自動輪播（xdotool + XWayland Chrome 版）
+# 用法：slide-loop <總頁數> [間隔秒數] [輪播次數] [啟動延遲秒數]
+# 前置：NotebookLM 需從專屬 PWA 啟動（--ozone-platform=x11）
+set -euo pipefail
+
+SCRIPT="$HOME/.local/share/slide-loop/slide_loop_xdotool.py"
+
+if [[ ! -f "$SCRIPT" ]]; then
+  echo "錯誤：找不到 $SCRIPT" >&2
+  exit 1
+fi
+
+export DISPLAY="${DISPLAY:-:0}"
+if [[ -z "${XAUTHORITY:-}" ]]; then
+  for f in /run/user/$(id -u)/.mutter-Xwaylandauth.*; do
+    [[ -r "$f" ]] && export XAUTHORITY="$f" && break
+  done
+fi
+
+exec python3 "$SCRIPT" "$@"

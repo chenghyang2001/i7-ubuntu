@@ -1,0 +1,13 @@
+[Unit]
+Description=ydotoold virtual input daemon
+After=systemd-user-sessions.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ydotoold
+ExecStartPost=/bin/bash -c "for i in 1 2 3 4 5; do [ -S /tmp/.ydotool_socket ] && chmod 0666 /tmp/.ydotool_socket && exit 0; sleep 0.2; done"
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

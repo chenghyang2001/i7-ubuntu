@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Dictate via OpenAI Whisper API → OpenCC 繁化 → ydotool 注入。
+
+第一次呼叫：開始錄音（pw-cat）
+第二次呼叫：停止 → 送 Whisper API → 繁體轉換 → 打進當前焦點視窗
+"""
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ENV_FILE = Path.home() / ".config" / "dictate" / "env"
+PID_FILE = Path("/tmp/dictate-recording.pid")
+WAV_FILE = Path("/tmp/dictate-recording.wav")
+LOG_FILE = Path("/tmp/dictate.log")
+YDOTOOL_SOCKET = "/tmp/.ydotool_socket"
+
+
+def log(msg: str) -> None:
+    with LOG_FILE.open("a", encoding="utf-8") as f:
+        f.write(f"{time.strftime('%F %T')} {msg}\n")
+
+
+def notify(title: str, body: str = "") -> None:
+    try:
+        subprocess.run(
+            ["notify-send", "-t", "3500", title, body],
+            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except FileNotFoundError:
+        pass
+
+
+def load_env() -> None:
+    """從 ~/.config/dictate/env 讀 OPENAI_API_KEY（避免寫入全域環境）。"""
+    if not ENV_FILE.exists():
+        return
+    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def start_recording() -> None:
+    # pw-cat 錄到 16kHz 單聲道（Whisper 要求的理想格式，節省上傳頻寬）
+    WAV_FILE.unlink(missing_ok=True)
+    p = subprocess.Popen(
+        ["pw-cat", "--record", "--format=s16", "--rate=16000", "--channels=1", str(WAV_FILE)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    PID_FILE.write_text(str(p.pid))
+    log(f"recording started pid={p.pid}")
+    notify("🎤 錄音中", "說完後再按一次 Super+D 送 Whisper 辨識")
+
+
+def stop_and_transcribe() -> None:
+    try:
+        pid = int(PID_FILE.read_text().strip())
+        os.kill(pid, signal.SIGTERM)
+    except (ProcessLookupError, ValueError, FileNotFoundError):
+        pass
+    PID_FILE.unlink(missing_ok=True)
+    time.sleep(0.3)  # 讓檔案 flush 完
+
+    if not WAV_FILE.exists() or WAV_FILE.stat().st_size < 1000:
+        log("wav too small / missing")
+        notify("⚠️ 沒錄到聲音", "檔案過小，請確認麥克風")
+        return
+    size_kb = WAV_FILE.stat().st_size // 1024
+    log(f"stopping, wav={size_kb}KB, sending to whisper...")
+    notify("⏳ 送 Whisper 辨識中…", f"音檔 {size_kb} KB")
+
+    key = os.environ.get("OPENAI_API_KEY", "")
+    if not key:
+        log("missing OPENAI_API_KEY")
+        notify("❌ 缺 OPENAI_API_KEY", f"請寫入 {ENV_FILE}")
+        return
+
+    # curl multipart upload（比 urllib 簡潔處理 file）
+    r = subprocess.run(
+        [
+            "curl", "-s", "--fail-with-body", "--max-time", "60",
+            "https://api.openai.com/v1/audio/transcriptions",
+            "-H", f"Authorization: Bearer {key}",
+            "-F", f"file=@{WAV_FILE}",
+            "-F", "model=whisper-1",
+            "-F", "language=zh",
+            "-F", "prompt=以下是台灣人講的繁體中文。請以繁體中文輸出，包含正確標點符號。",
+            "-F", "response_format=text",
+        ],
+        capture_output=True, text=True,
+    )
+
+    text = r.stdout.strip()
+    if r.returncode != 0 or not text:
+        log(f"whisper error rc={r.returncode} stderr={r.stderr[:200]} stdout={r.stdout[:200]}")
+        notify("❌ Whisper API 失敗", r.stdout[:150] or r.stderr[:150] or "未知錯誤")
+        return
+
+    # 繁體轉換（Whisper 常輸出簡中）
+    try:
+        from opencc import OpenCC  # type: ignore
+        text = OpenCC("s2twp").convert(text)
+    except ImportError:
+        log("opencc not available, output may be simplified")
+
+    log(f"transcribed: {text}")
+
+    # ydotool 注入
+    os.environ["YDOTOOL_SOCKET"] = YDOTOOL_SOCKET
+    rd = subprocess.run(
+        ["ydotool", "type", "--key-delay", "5", "--", text],
+        capture_output=True, text=True,
+    )
+    log(f"ydotool rc={rd.returncode} stderr={rd.stderr.strip()[:120]}")
+    if rd.returncode != 0:
+        notify("⚠️ 注入失敗但辨識成功", text[:150])
+        return
+    notify("✅ 已輸入", text[:150])
+
+    # 自動送出（AUTO_ENTER=0 可關閉）。keycode 28 = Enter
+    if os.environ.get("AUTO_ENTER", "1") not in ("0", "false", "no"):
+        time.sleep(0.1)  # 等 ydotool type 完全打完
+        subprocess.run(
+            ["ydotool", "key", "28:1", "28:0"],
+            capture_output=True, text=True,
+        )
+        log("auto-Enter sent")
+
+
+def main() -> None:
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ENV_FILE.parent.mkdir(parents=True, exist_ok=True)
+    log(f"invoked (ppid={os.getppid()})")
+    load_env()
+    if PID_FILE.exists():
+        stop_and_transcribe()
+    else:
+        start_recording()
+
+
+if __name__ == "__main__":
+    main()

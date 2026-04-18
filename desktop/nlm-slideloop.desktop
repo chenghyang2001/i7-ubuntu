@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=NotebookLM 簡報輪播
+GenericName=NotebookLM Slide Auto-Loop
+Comment=一鍵開 NotebookLM + 自動換頁輪播
+Exec=/home/claude/.npm-global/bin/nlm-slideloop
+Icon=/home/claude/.local/share/icons/claude.png
+Terminal=false
+StartupNotify=true
+Categories=Network;Education;Presentation;
+Keywords=NotebookLM;Slide;Presentation;AI;

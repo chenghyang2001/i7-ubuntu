@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Claude
+GenericName=Claude AI Assistant
+Comment=claude.ai 作為桌面應用程式（Chrome PWA）
+Exec=/usr/bin/google-chrome --app=https://claude.ai --user-data-dir=/home/claude/.config/claude-pwa --class=claude-pwa --name=claude-pwa %U
+Icon=/home/claude/.local/share/icons/claude.png
+Terminal=false
+StartupNotify=true
+StartupWMClass=claude-pwa
+Categories=Network;InstantMessaging;
+Keywords=AI;Assistant;Claude;Anthropic;Chat;

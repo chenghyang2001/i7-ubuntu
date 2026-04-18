@@ -1,0 +1,23 @@
+# 機密：絕不 commit 真實 API key
+config/env
+config/*.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# 錄音/日誌暫存
+*.wav
+*.log
+
+# 編輯器
+.vscode/
+.idea/
+*.swp
+*~
+
+# macOS
+.DS_Store
